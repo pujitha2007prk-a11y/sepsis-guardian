@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="Sepsis Guardian - AI-Powered Chemotherapy Side-Effect Tracker and Clinical Decision Support System">
+  <meta name="theme-color" content="#0a0e1a">
+  <title>Sepsis Guardian</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ========== LANGUAGE SELECT ========== -->
+<div id="view-language" class="view active">
+  <div class="lang-logo">🛡️</div>
+  <h1 class="lang-title">Sepsis Guardian</h1>
+  <p class="lang-subtitle">AI-Powered Chemotherapy Side-Effect Tracker</p>
+  <p style="color:var(--text-secondary);margin-bottom:24px;font-size:15px;" id="lang-select-label">Select Your Language</p>
+  <div class="lang-grid">
+    <button class="lang-btn" onclick="App.setLanguage('en')">🇬🇧 English</button>
+    <button class="lang-btn" onclick="App.setLanguage('hi')">🇮🇳 हिन्दी</button>
+    <button class="lang-btn" onclick="App.setLanguage('kn')">🇮🇳 ಕನ್ನಡ</button>
+    <button class="lang-btn" onclick="App.setLanguage('te')">🇮🇳 తెలుగు</button>
+    <button class="lang-btn full-width" onclick="App.setLanguage('ta')">🇮🇳 தமிழ்</button>
+  </div>
+</div>
+
+<!-- ========== DASHBOARD ========== -->
+<div id="view-dashboard" class="view">
+  <p class="dash-greeting" data-t="welcome">Welcome</p>
+  <h1 class="dash-name">Patient</h1>
+  <div id="risk-banner" class="risk-banner safe">
+    <div class="risk-dot"></div>
+    <div>
+      <div class="risk-label" data-t="riskLevel">Risk Level</div>
+      <div class="risk-sublabel" id="risk-sublabel" data-t="safe">Safe</div>
+    </div>
+  </div>
+  <div class="action-grid">
+    <div class="action-card" onclick="App.navigate('symptoms')">
+      <span class="icon">🩺</span>
+      <div class="label" data-t="logSymptoms">Log Symptoms</div>
+      <div class="sublabel">AI Pattern Analysis</div>
+    </div>
+    <div class="action-card" onclick="App.navigate('vitals')">
+      <span class="icon">🌡️</span>
+      <div class="label" data-t="checkVitals">Check Vitals</div>
+      <div class="sublabel">BLE + Manual</div>
+    </div>
+    <div class="action-card" onclick="App.navigate('hydration')">
+      <span class="icon">💧</span>
+      <div class="label" data-t="trackHydration">Track Hydration</div>
+      <div class="sublabel">Smart Reminders</div>
+    </div>
+    <div class="action-card" onclick="App.navigate('photo')">
+      <span class="icon">📸</span>
+      <div class="label" data-t="photoScan">Photo Scan</div>
+      <div class="sublabel">Oral Mucositis AI</div>
+    </div>
+  </div>
+  <div class="section-title" data-t="recentActivity">📋 Recent Activity</div>
+  <div class="activity-list" id="activity-list">
+    <div class="empty-state"><i class="fas fa-clipboard-list"></i><p data-t="noActivity">No activity logged yet</p></div>
+  </div>
+</div>
+
+<!-- ========== SYMPTOM TRACKER ========== -->
+<div id="view-symptoms" class="view">
+  <div class="page-header">
+    <button class="back-btn" onclick="App.navigate('dashboard')"><i class="fas fa-arrow-left"></i></button>
+    <h2 data-t="symptomTracker">Symptom Tracker</h2>
+  </div>
+  <div class="voice-bar" id="voice-bar" onclick="App.toggleVoice()">
+    <i class="fas fa-microphone"></i>
+    <span data-t="useVoice">Use voice input</span>
+  </div>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;" data-t="tapToLog">Tap symptoms you're experiencing</p>
+  <div class="symptom-grid" id="symptom-grid"></div>
+  <div class="severity-section">
+    <div class="severity-label">
+      <span data-t="severity">Severity</span>
+      <span id="severity-value">Mild</span>
+    </div>
+    <input type="range" class="severity-slider" id="severity-slider" min="1" max="3" value="1" oninput="App.updateSeverity(this.value)">
+  </div>
+  <textarea id="symptom-notes" placeholder="Additional notes (or use voice)..." style="width:100%;padding:12px;border-radius:var(--radius-sm);border:1px solid var(--border-card);background:var(--bg-card);color:var(--text-primary);font-family:'Inter',sans-serif;font-size:14px;min-height:80px;resize:vertical;outline:none;margin-bottom:16px;"></textarea>
+  <button class="btn-primary" id="submit-symptoms-btn" onclick="App.submitSymptoms()" data-t="submit">Submit</button>
+</div>
+
+<!-- ========== VITALS ========== -->
+<div id="view-vitals" class="view">
+  <div class="page-header">
+    <button class="back-btn" onclick="App.navigate('dashboard')"><i class="fas fa-arrow-left"></i></button>
+    <h2 data-t="vitalsMonitor">Vitals Monitor</h2>
+  </div>
+  <div class="temp-display" id="temp-display">
+    <div class="temp-value" id="temp-value">--</div>
+    <div class="temp-unit">°F</div>
+    <div class="temp-status" id="temp-status">No reading</div>
+  </div>
+  <div class="temp-input-group">
+    <input type="number" class="temp-input" id="temp-input" step="0.1" min="95" max="108" data-t-placeholder="enterTemp" placeholder="Enter temperature (°F)">
+    <button class="btn-primary" style="width:auto;padding:14px 20px;" onclick="App.logTemperature()"><i class="fas fa-check"></i></button>
+  </div>
+  <div class="ble-card" onclick="App.connectBLE()">
+    <i class="fas fa-bluetooth-b"></i>
+    <div>
+      <div style="font-weight:600;font-size:14px;" data-t="connectBLE">Connect BLE Thermometer</div>
+      <div class="ble-status" id="ble-status" data-t="disconnected">Disconnected</div>
+    </div>
+  </div>
+  <div class="section-title" data-t="tempHistory">🕐 Temperature History</div>
+  <div class="temp-history" id="temp-history">
+    <div class="empty-state"><i class="fas fa-thermometer-half"></i><p data-t="noData">No data available</p></div>
+  </div>
+</div>
+
+<!-- ========== HYDRATION ========== -->
+<div id="view-hydration" class="view">
+  <div class="page-header">
+    <button class="back-btn" onclick="App.navigate('dashboard')"><i class="fas fa-arrow-left"></i></button>
+    <h2 data-t="hydrationTracker">Hydration Tracker</h2>
+  </div>
+  <div class="hydration-circle">
+    <svg viewBox="0 0 200 200">
+      <circle class="bg" cx="100" cy="100" r="88"></circle>
+      <circle class="progress" id="hydration-progress" cx="100" cy="100" r="88" stroke-dasharray="553" stroke-dashoffset="553"></circle>
+    </svg>
+    <div>
+      <div class="hydration-count" id="hydration-count">0</div>
+      <div class="hydration-label" data-t="glassesOf8">of 8 glasses</div>
+    </div>
+  </div>
+  <div class="glass-grid" id="glass-grid"></div>
+  <div class="hydration-btns">
+    <button class="btn-primary" onclick="App.addGlass()"><i class="fas fa-plus"></i> <span data-t="addGlass">Add Glass</span></button>
+    <button class="btn-secondary" onclick="App.removeGlass()"><i class="fas fa-minus"></i></button>
+  </div>
+  <div id="hydration-status-card" class="risk-banner safe" style="margin-bottom:16px;">
+    <div class="risk-dot"></div>
+    <div>
+      <div class="risk-label" data-t="hydrationStatus">Hydration Status</div>
+      <div class="risk-sublabel" id="hydration-status-text" data-t="onTrack">On Track</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PHOTO SCANNER ========== -->
+<div id="view-photo" class="view">
+  <div class="page-header">
+    <button class="back-btn" onclick="App.navigate('dashboard')"><i class="fas fa-arrow-left"></i></button>
+    <h2 data-t="photoScanner">Photo Scanner</h2>
+  </div>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;" data-t="oralMucositis">Oral Mucositis Detection</p>
+  <div class="camera-box" id="camera-box">
+    <video id="camera-video" autoplay playsinline style="display:none;"></video>
+    <canvas id="camera-canvas" style="display:none;"></canvas>
+    <img id="camera-preview" style="display:none;">
+    <div class="placeholder" id="camera-placeholder">
+      <i class="fas fa-camera"></i>
+      <span data-t="takePhoto">Take Photo</span>
+    </div>
+  </div>
+  <div class="camera-actions">
+    <button class="btn-primary" onclick="App.startCamera()"><i class="fas fa-camera"></i> <span data-t="takePhoto">Take Photo</span></button>
+    <button class="btn-secondary" onclick="document.getElementById('photo-upload').click()"><i class="fas fa-upload"></i></button>
+    <input type="file" id="photo-upload" accept="image/*" style="display:none" onchange="App.uploadPhoto(event)">
+  </div>
+  <div class="scan-result" id="scan-result" style="display:none;">
+    <div class="grade" id="scan-grade"></div>
+    <div class="diagnosis" id="scan-diagnosis"></div>
+    <div class="advice" id="scan-advice"></div>
+  </div>
+</div>
+
+<!-- ========== SIDE EFFECTS ========== -->
+<div id="view-sideeffects" class="view">
+  <div class="page-header">
+    <button class="back-btn" onclick="App.navigate('dashboard')"><i class="fas fa-arrow-left"></i></button>
+    <h2 data-t="sideEffects">Side Effects Guide</h2>
+  </div>
+  <div class="effect-section-title">💪 <span data-t="physicalEffects">Physical Effects</span></div>
+  <div id="physical-effects-list"></div>
+  <div class="effect-section-title">🧠 <span data-t="mentalEffects">Mental & Emotional Effects</span></div>
+  <div id="mental-effects-list"></div>
+</div>
+
+<!-- ========== EMERGENCY SUMMARY ========== -->
+<div id="view-summary" class="view">
+  <div class="page-header">
+    <button class="back-btn" onclick="App.navigate('dashboard')"><i class="fas fa-arrow-left"></i></button>
+    <h2 data-t="emergencySummary">Emergency Summary</h2>
+  </div>
+  <div class="info-card">
+    <h4 data-t="patientInfo">Patient Information</h4>
+    <div class="form-group">
+      <label data-t="patientName">Patient Name</label>
+      <input type="text" id="pdf-name" value="Patient">
+    </div>
+    <div class="form-group">
+      <label data-t="age">Age</label>
+      <input type="number" id="pdf-age" value="45">
+    </div>
+    <div class="form-group">
+      <label data-t="bloodGroup">Blood Group</label>
+      <select id="pdf-blood"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select>
+    </div>
+    <div class="form-group">
+      <label data-t="chemoRegimen">Chemo Regimen</label>
+      <input type="text" id="pdf-chemo" placeholder="e.g., FOLFOX, AC-T">
+    </div>
+    <div class="form-group">
+      <label data-t="currentMeds">Current Medications</label>
+      <textarea id="pdf-meds" rows="2" placeholder="List medications..."></textarea>
+    </div>
+    <div class="form-group">
+      <label data-t="emergencyContact">Emergency Contact</label>
+      <input type="tel" id="pdf-contact" placeholder="+91 XXXXX XXXXX">
+    </div>
+  </div>
+  <button class="btn-primary mb-20" onclick="App.generatePDF()"><i class="fas fa-file-pdf"></i> <span data-t="generatePDF">Generate PDF</span></button>
+</div>
+
+<!-- ========== AI CHATBOT ========== -->
+<div id="view-chatbot" class="view" style="padding-bottom:80px;">
+  <div class="page-header">
+    <button class="back-btn" onclick="App.navigate('dashboard')"><i class="fas fa-arrow-left"></i></button>
+    <h2 data-t="aiChatbot">AI Health Assistant</h2>
+  </div>
+  <div class="chat-container">
+    <div class="chat-messages" id="chat-messages"></div>
+    <div class="chat-input-bar">
+      <button class="chat-mic" id="chat-mic-btn" onclick="App.toggleChatVoice()"><i class="fas fa-microphone"></i></button>
+      <input type="text" class="chat-input" id="chat-input" data-t-placeholder="typeMessage" placeholder="Type your message..." onkeydown="if(event.key==='Enter')App.sendChat()">
+      <button class="chat-send" onclick="App.sendChat()"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== CAREGIVER ========== -->
+<div id="view-caregiver" class="view">
+  <div class="page-header">
+    <button class="back-btn" onclick="App.navigate('dashboard')"><i class="fas fa-arrow-left"></i></button>
+    <h2 data-t="caregiverMode">Caregiver Mode</h2>
+  </div>
+  <div class="caregiver-header">
+    <div class="avatar"><i class="fas fa-user"></i></div>
+    <div>
+      <div style="font-weight:700;font-size:16px;">Patient</div>
+      <div style="font-size:12px;color:var(--text-muted);" data-t="lastActive">Last Active: <span id="last-active-time">Just now</span></div>
+    </div>
+  </div>
+  <div class="stat-row">
+    <div class="stat-card"><div class="stat-value text-safe" id="cg-safe-days">7</div><div class="stat-label">Safe Days</div></div>
+    <div class="stat-card"><div class="stat-value text-caution" id="cg-alerts">0</div><div class="stat-label">Alerts</div></div>
+    <div class="stat-card"><div class="stat-value text-accent" id="cg-logs">0</div><div class="stat-label">Logs</div></div>
+  </div>
+  <div class="section-title" data-t="alertHistory">🔔 Alert History</div>
+  <div id="caregiver-alerts" class="activity-list">
+    <div class="empty-state"><i class="fas fa-bell-slash"></i><p>No alerts triggered</p></div>
+  </div>
+</div>
+
+<!-- ========== SETTINGS ========== -->
+<div id="view-settings" class="view">
+  <div class="page-header">
+    <button class="back-btn" onclick="App.navigate('dashboard')"><i class="fas fa-arrow-left"></i></button>
+    <h2 data-t="settings">Settings</h2>
+  </div>
+  <div class="setting-item" onclick="App.navigate('summary')"><i class="fas fa-user-circle"></i><span class="s-label" data-t="profile">Profile</span><i class="fas fa-chevron-right" style="color:var(--text-muted);font-size:12px;"></i></div>
+  <div class="setting-item" onclick="App.navigate('language')"><i class="fas fa-language"></i><span class="s-label" data-t="language">Language</span><span class="s-value" id="current-lang-name">English</span></div>
+  <div class="setting-item" onclick="App.navigate('sideeffects')"><i class="fas fa-book-medical"></i><span class="s-label" data-t="sideEffects">Side Effects Guide</span><i class="fas fa-chevron-right" style="color:var(--text-muted);font-size:12px;"></i></div>
+  <div class="setting-item" onclick="App.navigate('caregiver')"><i class="fas fa-hand-holding-heart"></i><span class="s-label" data-t="caregiverAccess">Caregiver Access</span><i class="fas fa-chevron-right" style="color:var(--text-muted);font-size:12px;"></i></div>
+  <div class="setting-item"><i class="fas fa-bell"></i><span class="s-label" data-t="notifications">Notifications</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+  <div class="setting-item"><i class="fas fa-wifi-slash"></i><span class="s-label" data-t="offlineMode">Offline Mode</span><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+  <div style="text-align:center;margin-top:32px;color:var(--text-muted);font-size:12px;">
+    <p>Sepsis Guardian v1.0.0</p>
+    <p style="margin-top:4px;">Based on NCCN Clinical Guidelines</p>
+  </div>
+</div>
+
+<!-- ========== BOTTOM NAV ========== -->
+<nav id="bottom-nav">
+  <div class="nav-item active" onclick="App.navigate('dashboard')" data-nav="dashboard"><i class="fas fa-home"></i><span data-t="home">Home</span></div>
+  <div class="nav-item" onclick="App.navigate('symptoms')" data-nav="symptoms"><i class="fas fa-heartbeat"></i><span data-t="symptoms">Symptoms</span></div>
+  <div class="nav-item" onclick="App.navigate('hydration')" data-nav="hydration"><i class="fas fa-tint"></i><span data-t="hydration">Hydration</span></div>
+  <div class="nav-item" onclick="App.navigate('chatbot')" data-nav="chatbot"><i class="fas fa-robot"></i><span data-t="chat">Chat</span></div>
+  <div class="nav-item" onclick="App.navigate('settings')" data-nav="settings"><i class="fas fa-ellipsis-h"></i><span data-t="more">More</span></div>
+</nav>
+
+<!-- ========== SOS BUTTON ========== -->
+<button id="sos-btn" style="display:none;" onclick="App.triggerSOS()">
+  <i class="fas fa-exclamation-triangle"></i>
+  <span class="sos-label">SOS</span>
+</button>
+
+<!-- ========== EMERGENCY MODAL ========== -->
+<div id="emergency-modal">
+  <div class="emergency-content">
+    <div class="em-icon">🚨</div>
+    <h2 data-t="emergencyAlert">⚠️ EMERGENCY ALERT</h2>
+    <p id="emergency-msg" data-t="alertMessage">Based on your symptoms, you may be at risk of neutropenic sepsis. Please seek medical attention immediately.</p>
+    <div class="emergency-btns">
+      <button class="btn-danger" onclick="window.open('tel:108')"><i class="fas fa-phone-alt"></i> <span data-t="callEmergency">Call Emergency</span></button>
+      <button class="btn-primary" onclick="window.open('tel:+911234567890')"><i class="fas fa-user-md"></i> <span data-t="callDoctor">Call Doctor</span></button>
+      <button class="btn-secondary" onclick="App.dismissEmergency()" data-t="dismissAlert">I'm Safe - Dismiss</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/translations.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
